@@ -1,5 +1,7 @@
 //! Reference values from scipy (periodogram, welch, solve_toeplitz, freqz),
 //! `fs = 1`, `detrend=False`.
+#![allow(clippy::excessive_precision)] // printed by scipy
+
 use spectral_est::ar::{ar_spectrum, autocorrelation, levinson_durbin, yule_walker};
 use spectral_est::window::*;
 use spectral_est::*;
