@@ -2,46 +2,29 @@
 //!
 //! Averages non-overlapping periodograms.
 
-use crate::{dft, power_spectrum};
+use crate::{periodogram, Error};
 
-/// Compute Bartlett's PSD estimate using non-overlapping segments.
-///
-/// # Arguments
-/// * `signal` - Input signal
-/// * `segment_length` - Length of each segment
-pub fn bartlett_psd(signal: &[f64], segment_length: usize) -> Vec<f64> {
-    assert!(segment_length > 0, "Segment length must be positive");
-
-    let n_segments = signal.len() / segment_length;
-    if n_segments == 0 {
-        return vec![0.0; segment_length / 2 + 1];
+/// Bartlett's estimate: the mean periodogram of whole non-overlapping segments.
+/// Samples left over after the last whole segment are not used.
+pub fn bartlett_psd(signal: &[f64], segment_length: usize) -> Result<Vec<f64>, Error> {
+    crate::check_input(signal)?;
+    if segment_length == 0 {
+        return Err(Error::BadParameter);
     }
-
-    let mut avg_psd = vec![0.0; segment_length / 2 + 1];
-
-    for seg in 0..n_segments {
-        let start = seg * segment_length;
-        let segment = &signal[start..start + segment_length];
-
-        let dft_out = dft(segment);
-        let psd = power_spectrum(&dft_out, segment_length);
-
-        for (i, avg) in avg_psd.iter_mut().enumerate() {
-            *avg += psd[i];
+    if signal.len() < segment_length {
+        return Err(Error::TooShort);
+    }
+    if segment_length > crate::MAX_LEN {
+        return Err(Error::TooLong);
+    }
+    let n_segments = signal.len() / segment_length;
+    let mut avg = vec![0.0; segment_length / 2 + 1];
+    for segment in signal.chunks_exact(segment_length) {
+        for (a, p) in avg.iter_mut().zip(periodogram(segment)?) {
+            *a += p / n_segments as f64;
         }
     }
-
-    let scale = 1.0 / n_segments as f64;
-    for avg in &mut avg_psd {
-        *avg *= scale;
-    }
-
-    // One-sided PSD
-    for val in avg_psd.iter_mut().take(segment_length / 2).skip(1) {
-        *val *= 2.0;
-    }
-
-    avg_psd
+    crate::check_output(avg)
 }
 
 #[cfg(test)]
@@ -52,14 +35,14 @@ mod tests {
     #[test]
     fn test_bartlett_length() {
         let signal = vec![0.0; 256];
-        let psd = bartlett_psd(&signal, 64);
+        let psd = bartlett_psd(&signal, 64).unwrap();
         assert_eq!(psd.len(), 33);
     }
 
     #[test]
     fn test_bartlett_zero_signal() {
         let signal = vec![0.0; 256];
-        let psd = bartlett_psd(&signal, 64);
+        let psd = bartlett_psd(&signal, 64).unwrap();
         for &p in &psd {
             assert!(p.abs() < 1e-14);
         }
@@ -68,8 +51,8 @@ mod tests {
     #[test]
     fn test_bartlett_sine_peak() {
         let n = 512;
-        let signal = sine_wave(20.0, n, 256.0);
-        let psd = bartlett_psd(&signal, 128);
+        let signal = sine_wave(20.0, n, 256.0).unwrap();
+        let psd = bartlett_psd(&signal, 128).unwrap();
         let peak_bin = psd
             .iter()
             .enumerate()
@@ -88,9 +71,9 @@ mod tests {
     fn test_bartlett_variance_reduction() {
         // Bartlett should have lower variance than single periodogram
         let n = 512;
-        let signal = sine_wave(20.0, n, 256.0);
-        let single_psd = crate::periodogram::periodogram(&signal[0..128.min(n)]);
-        let bartlett_psd_val = bartlett_psd(&signal, 128);
+        let signal = sine_wave(20.0, n, 256.0).unwrap();
+        let _single_psd = crate::periodogram::periodogram(&signal[0..128.min(n)]).unwrap();
+        let bartlett_psd_val = bartlett_psd(&signal, 128).unwrap();
         // Both should find the peak, but Bartlett smooths
         assert_eq!(bartlett_psd_val.len(), 65);
     }
