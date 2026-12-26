@@ -2,8 +2,8 @@
 //!
 //! Averages modified periodograms from overlapping segments.
 
-use crate::{dft, power_spectrum};
 use crate::window::hann_window;
+use crate::{dft, power_spectrum};
 
 /// Compute Welch's PSD estimate.
 ///
@@ -13,7 +13,10 @@ use crate::window::hann_window;
 /// * `overlap` - Number of overlapping samples between segments
 pub fn welch_psd(signal: &[f64], segment_length: usize, overlap: usize) -> Vec<f64> {
     assert!(segment_length > 0, "Segment length must be positive");
-    assert!(overlap < segment_length, "Overlap must be less than segment length");
+    assert!(
+        overlap < segment_length,
+        "Overlap must be less than segment length"
+    );
 
     let hop = segment_length - overlap;
     let n_segments = if signal.len() >= segment_length {
@@ -44,7 +47,11 @@ pub fn welch_psd(signal: &[f64], segment_length: usize, overlap: usize) -> Vec<f
         let psd = power_spectrum(&dft_out, segment_length);
 
         for (i, avg) in avg_psd.iter_mut().enumerate() {
-            *avg += if win_power > 1e-30 { psd[i] / win_power * segment_length as f64 } else { 0.0 };
+            *avg += if win_power > 1e-30 {
+                psd[i] / win_power * segment_length as f64
+            } else {
+                0.0
+            };
         }
     }
 
@@ -89,14 +96,20 @@ mod tests {
         let signal = sine_wave(50.0, n, 1000.0);
         let psd = welch_psd(&signal, 256, 128);
         // Find peak
-        let peak_bin = psd.iter().enumerate()
+        let peak_bin = psd
+            .iter()
+            .enumerate()
             .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
             .map(|(i, _)| i)
             .unwrap();
         // Expected bin: 50 * 256 / 1000 = 12.8
         let expected_bin = (50.0_f64 * 256.0 / 1000.0).round() as usize;
-        assert!((peak_bin as i32 - expected_bin as i32).abs() <= 2,
-            "Peak at bin {}, expected ~{}", peak_bin, expected_bin);
+        assert!(
+            (peak_bin as i32 - expected_bin as i32).abs() <= 2,
+            "Peak at bin {}, expected ~{}",
+            peak_bin,
+            expected_bin
+        );
     }
 
     #[test]

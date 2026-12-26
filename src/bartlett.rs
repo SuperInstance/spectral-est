@@ -70,12 +70,18 @@ mod tests {
         let n = 512;
         let signal = sine_wave(20.0, n, 256.0);
         let psd = bartlett_psd(&signal, 128);
-        let peak_bin = psd.iter().enumerate()
+        let peak_bin = psd
+            .iter()
+            .enumerate()
             .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
             .map(|(i, _)| i)
             .unwrap();
         // Expected bin: 20 * 128 / 256 = 10
-        assert!((peak_bin as i32 - 10).abs() <= 2, "Peak at bin {}, expected ~10", peak_bin);
+        assert!(
+            (peak_bin as i32 - 10).abs() <= 2,
+            "Peak at bin {}, expected ~10",
+            peak_bin
+        );
     }
 
     #[test]

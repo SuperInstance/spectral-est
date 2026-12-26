@@ -68,18 +68,20 @@ pub fn autocorrelation(signal: &[f64], max_lag: usize) -> Vec<f64> {
 ///
 /// Returns power spectral density at `n_points` frequency bins (0 to π).
 pub fn ar_spectrum(ar_coeffs: &[f64], error_var: f64, n_points: usize) -> Vec<f64> {
-    (0..n_points).map(|i| {
-        let omega = std::f64::consts::PI * i as f64 / (n_points - 1) as f64;
-        let mut denom_re = 1.0;
-        let mut denom_im = 0.0;
-        for (k, &a) in ar_coeffs.iter().enumerate() {
-            let angle = omega * (k + 1) as f64;
-            denom_re += a * angle.cos();
-            denom_im -= a * angle.sin();
-        }
-        let denom_mag_sq = denom_re * denom_re + denom_im * denom_im;
-        error_var / denom_mag_sq
-    }).collect()
+    (0..n_points)
+        .map(|i| {
+            let omega = std::f64::consts::PI * i as f64 / (n_points - 1) as f64;
+            let mut denom_re = 1.0;
+            let mut denom_im = 0.0;
+            for (k, &a) in ar_coeffs.iter().enumerate() {
+                let angle = omega * (k + 1) as f64;
+                denom_re += a * angle.cos();
+                denom_im -= a * angle.sin();
+            }
+            let denom_mag_sq = denom_re * denom_re + denom_im * denom_im;
+            error_var / denom_mag_sq
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -115,7 +117,9 @@ mod tests {
     #[test]
     fn test_yule_walker_white_noise() {
         // Use actual-like noise
-        let signal = [0.3, -0.7, 0.5, -0.2, 0.8, -0.4, 0.1, -0.6, 0.9, -0.3, 0.4, -0.8, 0.6, -0.1, 0.2, -0.5];
+        let signal = [
+            0.3, -0.7, 0.5, -0.2, 0.8, -0.4, 0.1, -0.6, 0.9, -0.3, 0.4, -0.8, 0.6, -0.1, 0.2, -0.5,
+        ];
         let (coeffs, err) = yule_walker(&signal, 2);
         assert_eq!(coeffs.len(), 2);
         assert!(err > 0.0, "Error variance should be positive");
@@ -149,6 +153,9 @@ mod tests {
         // Reflection coefficients should be < 1 for stable AR process
         let r = [1.0, 0.8, 0.5, 0.3, 0.1];
         let (_, err) = levinson_durbin(&r);
-        assert!(err > 0.0, "Prediction error should be positive for stable process");
+        assert!(
+            err > 0.0,
+            "Prediction error should be positive for stable process"
+        );
     }
 }

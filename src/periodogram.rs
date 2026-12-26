@@ -23,13 +23,18 @@ pub fn periodogram(signal: &[f64]) -> Vec<f64> {
 
 /// Compute the periodogram in dB.
 pub fn periodogram_db(signal: &[f64]) -> Vec<f64> {
-    periodogram(signal).iter().map(|&p| power_to_db(p)).collect()
+    periodogram(signal)
+        .iter()
+        .map(|&p| power_to_db(p))
+        .collect()
 }
 
 /// Compute the frequency bins for a periodogram.
 pub fn frequency_bins(n: usize, sample_rate: f64) -> Vec<f64> {
     let n_bins = n / 2 + 1;
-    (0..n_bins).map(|k| k as f64 * sample_rate / n as f64).collect()
+    (0..n_bins)
+        .map(|k| k as f64 * sample_rate / n as f64)
+        .collect()
 }
 
 #[cfg(test)]
@@ -60,12 +65,18 @@ mod tests {
         let signal = sine_wave(10.0, n, 256.0);
         let psd = periodogram(&signal);
         // Find peak
-        let peak_bin = psd.iter().enumerate()
+        let peak_bin = psd
+            .iter()
+            .enumerate()
             .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
             .map(|(i, _)| i)
             .unwrap();
         // Should be near bin 10
-        assert!((peak_bin as i32 - 10).abs() <= 1, "Peak at bin {}, expected ~10", peak_bin);
+        assert!(
+            (peak_bin as i32 - 10).abs() <= 1,
+            "Peak at bin {}, expected ~10",
+            peak_bin
+        );
     }
 
     #[test]
@@ -87,7 +98,10 @@ mod tests {
         let signal_energy: f64 = signal.iter().map(|x| x * x).sum::<f64>() / 64.0;
         let total_power: f64 = psd.iter().sum();
         // Should be within a factor of 2 (due to one-sided scaling)
-        assert!(total_power > 0.0 && signal_energy > 0.0, "Both should be positive");
+        assert!(
+            total_power > 0.0 && signal_energy > 0.0,
+            "Both should be positive"
+        );
     }
 
     #[test]
