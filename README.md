@@ -37,6 +37,26 @@ periodogram, Welch and Bartlett results are one-sided; `ar_spectrum` is
 two-sided. No mean is removed. The transform is a direct DFT, at most 65536
 points long.
 
+## Installation
+
+```toml
+[dependencies]
+spectral-est = "0.2"
+```
+
+## Limitations
+
+This is a 0.x research-grade crate: the API may change between minor versions, and it has not been independently audited. Where results are numerical, they are computed in floating point with tolerances, so validate against your own references before relying on them in production.
+
+## Links
+
+- API docs: https://docs.rs/spectral-est
+- crates.io: https://crates.io/crates/spectral-est
+- Sibling crate: [spectral-prosody](https://crates.io/crates/spectral-prosody)
+- Sibling crate: [spectral-fleet](https://crates.io/crates/spectral-fleet)
+- Sibling crate: [spectral-graph-v2](https://crates.io/crates/spectral-graph-v2)
+- Sibling crate: [spectral-conservation](https://crates.io/crates/spectral-conservation)
+
 ## License
 
 MIT
